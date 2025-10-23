@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Memory Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .score {
+            color: #4CAF50;
+        }
+
+        .level {
+            color: #FF9800;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .color-btn {
+            width: 120px;
+            height: 120px;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .color-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .color-btn:active {
+            transform: scale(0.95);
+        }
+
+        .color-btn.flash {
+            animation: flash 0.6s ease;
+        }
+
+        @keyframes flash {
+            0% { opacity: 1; }
+            50% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+
+        .red { background-color: #e74c3c; }
+        .blue { background-color: #3498db; }
+        .green { background-color: #2ecc71; }
+        .yellow { background-color: #f1c40f; }
+
+        .control-panel {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .start-btn {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .start-btn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .restart-btn {
+            background: #f44336;
+            color: white;
+        }
+
+        .restart-btn:hover {
+            background: #da190b;
+            transform: translateY(-2px);
+        }
+
+        .message {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-top: 20px;
+            min-height: 30px;
+            transition: all 0.3s ease;
+        }
+
+        .success {
+            color: #4CAF50;
+        }
+
+        .error {
+            color: #f44336;
+        }
+
+        .info {
+            color: #2196F3;
+        }
+
+        .sequence-display {
+            font-size: 1.1em;
+            color: #666;
+            margin-bottom: 20px;
+            min-height: 25px;
+        }
+
+        @media (max-width: 480px) {
+            .game-container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .color-btn {
+                width: 100px;
+                height: 100px;
+            }
+
+            .control-panel {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎨 Color Memory</h1>
+        <p class="subtitle">Watch the sequence and repeat it!</p>
+        
+        <div class="score-board">
+            <div class="score">Score: <span id="score">0</span></div>
+            <div class="level">Level: <span id="level">1</span></div>
+        </div>
+
+        <div class="sequence-display" id="sequenceDisplay">
+            Press START to begin!
+        </div>
+
+        <div class="game-board">
+            <button class="color-btn red" data-color="red"></button>
+            <button class="color-btn blue" data-color="blue"></button>
+            <button class="color-btn green" data-color="green"></button>
+            <button class="color-btn yellow" data-color="yellow"></button>
+        </div>
+
+        <div class="control-panel">
+            <button class="btn start-btn" id="startBtn">START GAME</button>
+            <button class="btn restart-btn" id="restartBtn">RESTART</button>
+        </div>
+
+        <div class="message" id="message"></div>
+    </div>
+
+    <script>
+        class ColorMemoryGame {
+            constructor() {
+                this.sequence = [];
+                this.playerSequence = [];
+                this.level = 1;
+                this.score = 0;
+                this.isPlaying = false;
+                this.isShowingSequence = false;
+                
+                this.colors = ['red', 'blue', 'green', 'yellow'];
+                
+                this.initElements();
+                this.addEventListeners();
+            }
+            
+            initElements() {
+                this.colorButtons = document.querySelectorAll('.color-btn');
+                this.startBtn = document.getElementById('startBtn');
+                this.restartBtn = document.getElementById('restartBtn');
+                this.scoreElement = document.getElementById('score');
+                this.levelElement = document.getElementById('level');
+                this.messageElement = document.getElementById('message');
+                this.sequenceDisplay = document.getElementById('sequenceDisplay');
+            }
+            
+            addEventListeners() {
+                this.startBtn.addEventListener('click', () => this.startGame());
+                this.restartBtn.addEventListener('click', () => this.restartGame());
+                
+                this.colorButtons.forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        if (this.isPlaying && !this.isShowingSequence) {
+                            this.handlePlayerInput(e.target.dataset.color);
+                        }
+                    });
+                });
+            }
+            
+            startGame() {
+                this.isPlaying = true;
+                this.sequence = [];
+                this.playerSequence = [];
+                this.level = 1;
+                this.score = 0;
+                
+                this.updateDisplay();
+                this.showMessage('Get ready...', 'info');
+                
+                setTimeout(() => {
+                    this.nextLevel();
+                }, 1000);
+                
+                this.startBtn.style.display = 'none';
+            }
+            
+            restartGame() {
+                this.isPlaying = false;
+                this.isShowingSequence = false;
+                this.sequence = [];
+                this.playerSequence = [];
+                this.level = 1;
+                this.score = 0;
+                
+                this.updateDisplay();
+                this.showMessage('');
+                this.sequenceDisplay.textContent = 'Press START to begin!';
+                this.startBtn.style.display = 'inline-block';
+            }
+            
+            nextLevel() {
+                this.playerSequence = [];
+                this.addToSequence();
+                this.showSequence();
+            }
+            
+            addToSequence() {
+                const randomColor = this.colors[Math.floor(Math.random() * this.colors.length)];
+                this.sequence.push(randomColor);
+            }
+            
+            showSequence() {
+                this.isShowingSequence = true;
+                this.showMessage('Watch carefully...', 'info');
+                
+                let i = 0;
+                const showNext = () => {
+                    if (i < this.sequence.length) {
+                        this.flashButton(this.sequence[i]);
+                        i++;
+                        setTimeout(showNext, 800);
+                    } else {
+                        this.isShowingSequence = false;
+                        this.showMessage('Your turn! Click the colors in order.', 'info');
+                        this.updateSequenceDisplay();
+                    }
+                };
+                
+                setTimeout(showNext, 500);
+            }
+            
+            flashButton(color) {
+                const button = document.querySelector(`[data-color="${color}"]`);
+                button.classList.add('flash');
+                
+                setTimeout(() => {
+                    button.classList.remove('flash');
+                }, 600);
+            }
+            
+            handlePlayerInput(color) {
+                this.playerSequence.push(color);
+                this.flashButton(color);
+                
+                const currentIndex = this.playerSequence.length - 1;
+                
+                if (this.playerSequence[currentIndex] !== this.sequence[currentIndex]) {
+                    this.gameOver();
+                    return;
+                }
+                
+                if (this.playerSequence.length === this.sequence.length) {
+                    this.score += this.level * 10;
+                    this.level++;
+                    this.updateDisplay();
+                    
+                    this.showMessage('Great job! Next level...', 'success');
+                    
+                    setTimeout(() => {
+                        this.nextLevel();
+                    }, 1500);
+                }
+            }
+            
+            gameOver() {
+                this.isPlaying = false;
+                this.showMessage(`Game Over! Final Score: ${this.score}`, 'error');
+                this.sequenceDisplay.textContent = 'Click RESTART to play again!';
+                this.startBtn.style.display = 'inline-block';
+            }
+            
+            updateDisplay() {
+                this.scoreElement.textContent = this.score;
+                this.levelElement.textContent = this.level;
+            }
+            
+            updateSequenceDisplay() {
+                if (this.sequence.length > 0) {
+                    this.sequenceDisplay.textContent = `Sequence length: ${this.sequence.length} | Progress: ${this.playerSequence.length}/${this.sequence.length}`;
+                }
+            }
+            
+            showMessage(text, type = '') {
+                this.messageElement.textContent = text;
+                this.messageElement.className = `message ${type}`;
+            }
+        }
+        
+        // Start the game when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new ColorMemoryGame();
+        });
+    </script>
+</body>
+</html>
